@@ -1,0 +1,55 @@
+config:
+  target: 'http://localhost:3000'
+  phases:
+    - duration: 60
+      arrivalRate: 1
+      name: "Warm up"
+    - duration: 120
+      arrivalRate: 5
+      rampTo: 10
+      name: "Ramp up load"
+    - duration: 300
+      arrivalRate: 10
+      name: "Sustained load"
+    - duration: 60
+      arrivalRate: 10
+      rampTo: 50
+      name: "Peak load test"
+  processor: "./load-test-processor.js"
+
+scenarios:
+  - name: "Create and join poll"
+    weight: 60
+    flow:
+      - post:
+          url: "/api/polls"
+          headers:
+            Content-Type: "application/json"
+          json:
+            title: "Test Poll {{ $randomString() }}"
+            question: "What is your favorite color?"
+            options: ["Red", "Blue", "Green", "Yellow"]
+            type: "multiple-choice"
+          capture:
+            - json: "$.id"
+              as: "pollId"
+      - get:
+          url: "/api/polls/{{ pollId }}"
+      - post:
+          url: "/api/polls/{{ pollId }}/vote"
+          json:
+            option: "{{ $randomInt(0, 3) }}"
+            
+  - name: "WebSocket real-time updates"
+    weight: 40
+    engine: socketio
+    flow:
+      - emit:
+          channel: "join-poll"
+          data:
+            pollId: "test-poll-123"
+      - emit:
+          channel: "vote"
+          data:
+            pollId: "test-poll-123"
+            option: "{{ $randomInt(0, 3) }}"

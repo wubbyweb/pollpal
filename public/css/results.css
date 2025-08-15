@@ -1,0 +1,335 @@
+/* Results Visualization Styles */
+
+.result-item {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: var(--gray-50);
+    border-radius: var(--border-radius);
+    border: 1px solid var(--gray-200);
+}
+
+.result-label {
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--gray-800);
+}
+
+.result-bar {
+    position: relative;
+    background: var(--gray-200);
+    border-radius: 20px;
+    height: 40px;
+    overflow: hidden;
+}
+
+.result-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    border-radius: 20px;
+    transition: width 1s ease-in-out;
+    position: relative;
+}
+
+.result-stats {
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.result-count {
+    color: var(--gray-700);
+}
+
+.result-percentage {
+    color: var(--primary-color);
+}
+
+/* Word Cloud Results */
+.word-cloud-results {
+    text-align: center;
+    padding: 20px;
+    line-height: 1.8;
+}
+
+.word-item {
+    display: inline-block;
+    margin: 5px;
+    padding: 5px 10px;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    border-radius: 20px;
+    font-weight: 600;
+    transition: transform 0.2s ease;
+    cursor: default;
+}
+
+.word-item:hover {
+    transform: scale(1.1);
+}
+
+/* Scale Results */
+.scale-results {
+    text-align: center;
+}
+
+.average-score {
+    margin-bottom: 30px;
+    padding: 20px;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    border-radius: var(--border-radius-lg);
+}
+
+.score-value {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.score-label {
+    font-size: 1.1rem;
+    opacity: 0.9;
+}
+
+.distribution {
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    gap: 10px;
+    height: 200px;
+}
+
+.distribution-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 40px;
+}
+
+.distribution-label {
+    margin-bottom: 10px;
+    font-weight: 600;
+    color: var(--gray-600);
+}
+
+.distribution-fill {
+    background: var(--primary-color);
+    min-height: 20px;
+    width: 30px;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.8s ease-in-out;
+}
+
+.distribution-count {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: var(--gray-600);
+}
+
+/* Ranking Results */
+.ranking-result {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    margin-bottom: 10px;
+    background: var(--gray-50);
+    border-radius: var(--border-radius);
+    border: 1px solid var(--gray-200);
+    transition: transform 0.2s ease;
+}
+
+.ranking-result:hover {
+    transform: translateX(5px);
+}
+
+.ranking-position {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+
+.ranking-content {
+    flex: 1;
+}
+
+.ranking-text {
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--gray-800);
+}
+
+.ranking-score {
+    font-size: 0.9rem;
+    color: var(--gray-600);
+}
+
+/* Generic Results */
+.generic-results {
+    background: var(--gray-100);
+    padding: 20px;
+    border-radius: var(--border-radius);
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    color: var(--gray-700);
+    white-space: pre-wrap;
+    overflow-x: auto;
+}
+
+/* Option Results in Summary */
+.option-result {
+    margin-bottom: 15px;
+    padding: 12px;
+    background: white;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--gray-200);
+}
+
+.option-text {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--gray-800);
+}
+
+.option-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.option-stats .count {
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.option-stats .percentage {
+    font-weight: 600;
+    color: var(--gray-600);
+}
+
+/* Progress bars in results */
+.progress {
+    background-color: var(--gray-200);
+    border-radius: 10px;
+    height: 8px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    height: 100%;
+    border-radius: 10px;
+    transition: width 1s ease-in-out;
+}
+
+.progress-bar.animate {
+    animation: progressGrow 1.5s ease-out;
+}
+
+@keyframes progressGrow {
+    from { width: 0%; }
+}
+
+/* Real-time updates */
+.results-updating {
+    position: relative;
+}
+
+.results-updating::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
+    animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .result-stats {
+        position: static;
+        transform: none;
+        justify-content: space-between;
+        margin-top: 10px;
+    }
+    
+    .distribution {
+        height: 150px;
+        gap: 8px;
+    }
+    
+    .distribution-bar {
+        min-width: 30px;
+    }
+    
+    .distribution-fill {
+        width: 25px;
+    }
+    
+    .ranking-result {
+        padding: 12px;
+    }
+    
+    .ranking-position {
+        width: 35px;
+        height: 35px;
+        margin-right: 12px;
+    }
+    
+    .score-value {
+        font-size: 2.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .result-item {
+        padding: 12px;
+    }
+    
+    .result-bar {
+        height: 35px;
+    }
+    
+    .distribution {
+        height: 120px;
+        gap: 5px;
+    }
+    
+    .distribution-bar {
+        min-width: 25px;
+    }
+    
+    .distribution-fill {
+        width: 20px;
+    }
+    
+    .word-cloud-results {
+        padding: 15px;
+    }
+    
+    .word-item {
+        margin: 3px;
+        padding: 4px 8px;
+        font-size: 0.9rem;
+    }
+}

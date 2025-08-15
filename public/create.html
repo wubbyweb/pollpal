@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Session - PollPal</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="page-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-plus-circle"></i> Create New Session</h1>
+                    <p>Set up your interactive session with polls, quizzes, and real-time audience participation</p>
+                </div>
+                <div class="header-right">
+                    <a href="/" class="btn btn-outline">
+                        <i class="fas fa-arrow-left"></i> Back to Home
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="form-container">
+                <form id="sessionForm" class="session-form">
+                    <div class="form-section">
+                        <h3><i class="fas fa-info-circle"></i> Session Information</h3>
+                        
+                        <div class="form-group">
+                            <label for="sessionName">Session Name *</label>
+                            <input 
+                                type="text" 
+                                id="sessionName" 
+                                class="form-control" 
+                                placeholder="e.g., Marketing Team Meeting, Physics Class Quiz"
+                                required
+                                maxlength="100"
+                            >
+                            <small>Give your session a clear, descriptive name</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="sessionDescription">Description</label>
+                            <textarea 
+                                id="sessionDescription" 
+                                class="form-control" 
+                                placeholder="Optional: Describe what this session is about..."
+                                maxlength="500"
+                                rows="3"
+                            ></textarea>
+                            <small>Help participants understand the purpose of this session</small>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-outline" id="cancelBtn">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="createBtn">
+                            <i class="fas fa-rocket"></i> Create Session
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Success Modal -->
+            <div id="successModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3><i class="fas fa-check-circle text-success"></i> Session Created Successfully!</h3>
+                    </div>
+                    <div class="modal-body">
+                        <div class="session-details">
+                            <div class="detail-item">
+                                <label>Session Name:</label>
+                                <span id="createdSessionName"></span>
+                            </div>
+                            <div class="detail-item">
+                                <label>Join Code:</label>
+                                <span id="createdJoinCode" class="join-code"></span>
+                                <button class="btn-copy" id="copyJoinCodeBtn">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                            <div class="detail-item">
+                                <label>Join URL:</label>
+                                <div class="url-container">
+                                    <span id="createdJoinUrl"></span>
+                                    <button class="btn-copy" id="copyJoinUrlBtn">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="detail-item qr-section">
+                                <label>QR Code:</label>
+                                <div class="qr-container">
+                                    <img id="qrCodeImage" alt="QR Code for session" />
+                                    <button class="btn btn-outline" id="downloadQRBtn">
+                                        <i class="fas fa-download"></i> Download QR
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <div class="modal-actions">
+                            <button class="btn btn-outline" id="createAnotherBtn">
+                                <i class="fas fa-plus"></i> Create Another
+                            </button>
+                            <button class="btn btn-primary" id="startPresentingBtn">
+                                <i class="fas fa-presentation-screen"></i> Start Presenting
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        let createdSession = null;
+
+        // Form submission
+        document.getElementById('sessionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('createBtn');
+            const originalText = submitBtn.innerHTML;
+            
+            try {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+                submitBtn.disabled = true;
+
+                const sessionData = {
+                    name: document.getElementById('sessionName').value.trim(),
+                    description: document.getElementById('sessionDescription').value.trim()
+                };
+
+                const session = await api.sessions.create(sessionData);
+                console.log('Session created:', session);
+                createdSession = session;
+                
+                // Populate success modal
+                document.getElementById('createdSessionName').textContent = session.name;
+                document.getElementById('createdJoinCode').textContent = session.join_code;
+                document.getElementById('createdJoinUrl').textContent = session.join_url;
+                document.getElementById('qrCodeImage').src = session.qr_code;
+                
+                // Show success modal
+                document.getElementById('successModal').style.display = 'flex';
+                
+                showNotification('Session created successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error creating session:', error);
+                showNotification('Failed to create session: ' + error.message, 'error');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Copy functions
+        function copyJoinCode() {
+            const joinCode = document.getElementById('createdJoinCode').textContent;
+            utils.copyToClipboard(joinCode).then(() => {
+                showNotification('Join code copied to clipboard!', 'success');
+            }).catch(() => {
+                showNotification('Failed to copy join code', 'error');
+            });
+        }
+
+        function copyJoinUrl() {
+            const joinUrl = document.getElementById('createdJoinUrl').textContent;
+            utils.copyToClipboard(joinUrl).then(() => {
+                showNotification('Join URL copied to clipboard!', 'success');
+            }).catch(() => {
+                showNotification('Failed to copy join URL', 'error');
+            });
+        }
+
+        // Download QR code
+        function downloadQR() {
+            const qrImage = document.getElementById('qrCodeImage');
+            const link = document.createElement('a');
+            link.download = `pollpal-session-${createdSession.join_code}-qr.png`;
+            link.href = qrImage.src;
+            link.click();
+        }
+
+        // Modal actions
+        function createAnother() {
+            document.getElementById('successModal').style.display = 'none';
+            document.getElementById('sessionForm').reset();
+            createdSession = null;
+        }
+
+        function goToPresenter() {
+            console.log('goToPresenter called, createdSession:', createdSession);
+            if (createdSession && createdSession.presenter_token) {
+                console.log('Redirecting to:', `/present/${createdSession.presenter_token}`);
+                window.location.href = `/present/${createdSession.presenter_token}`;
+            } else {
+                console.error('No presenter token available:', createdSession);
+                showNotification('Error: No presenter token available', 'error');
+            }
+        }
+
+        // Form validation
+        document.getElementById('sessionName').addEventListener('input', function() {
+            const value = this.value.trim();
+            const submitBtn = document.getElementById('createBtn');
+            
+            if (value.length === 0) {
+                this.classList.add('is-invalid');
+                submitBtn.disabled = true;
+            } else {
+                this.classList.remove('is-invalid');
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Character counter for description
+        document.getElementById('sessionDescription').addEventListener('input', function() {
+            const maxLength = 500;
+            const currentLength = this.value.length;
+            const remaining = maxLength - currentLength;
+            
+            let counterElement = this.parentNode.querySelector('.char-counter');
+            if (!counterElement) {
+                counterElement = document.createElement('small');
+                counterElement.className = 'char-counter';
+                this.parentNode.appendChild(counterElement);
+            }
+            
+            counterElement.textContent = `${remaining} characters remaining`;
+            counterElement.style.color = remaining < 50 ? 'var(--warning-color)' : 'var(--gray-500)';
+        });
+
+        // Event listeners for buttons
+        document.getElementById('cancelBtn').addEventListener('click', function() {
+            window.history.back();
+        });
+
+        document.getElementById('copyJoinCodeBtn').addEventListener('click', copyJoinCode);
+        document.getElementById('copyJoinUrlBtn').addEventListener('click', copyJoinUrl);
+        document.getElementById('downloadQRBtn').addEventListener('click', downloadQR);
+        document.getElementById('createAnotherBtn').addEventListener('click', createAnother);
+        document.getElementById('startPresentingBtn').addEventListener('click', goToPresenter);
+    </script>
+
+    <style>
+        .page-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 40px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-left h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .header-left p {
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        .form-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .session-form {
+            background: white;
+            padding: 40px;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-section h3 {
+            color: var(--gray-800);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--gray-200);
+        }
+
+        .form-section h3 i {
+            color: var(--primary-color);
+            margin-right: 10px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: flex;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-lg);
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: var(--gray-800);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .session-details {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .detail-item label {
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .join-code {
+            font-family: 'Courier New', monospace;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            background: var(--gray-100);
+            padding: 10px;
+            border-radius: var(--border-radius);
+            letter-spacing: 3px;
+        }
+
+        .url-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--gray-100);
+            padding: 10px;
+            border-radius: var(--border-radius);
+        }
+
+        .url-container span {
+            flex: 1;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .btn-copy {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            padding: 5px;
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+        }
+
+        .btn-copy:hover {
+            background: var(--gray-200);
+        }
+
+        .qr-section {
+            text-align: center;
+        }
+
+        .qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .qr-container img {
+            max-width: 200px;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--border-radius);
+        }
+
+        .modal-footer {
+            padding: 20px;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .text-success {
+            color: var(--success-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .session-form {
+                padding: 20px;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .modal-actions {
+                flex-direction: column;
+            }
+
+            .url-container {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presenter Dashboard - PollPal</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <div class="presenter-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-presentation-screen"></i> PollPal</h2>
+                <div class="session-info">
+                    <h3 id="sessionName">Loading...</h3>
+                    <div class="session-meta">
+                        <span class="join-code">Code: <span id="joinCode">------</span></span>
+                        <span class="participant-count">
+                            <i class="fas fa-users"></i> <span id="participantCount">0</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+                <div class="section">
+                    <h4><i class="fas fa-question-circle"></i> Questions</h4>
+                    <div class="questions-list" id="questionsList">
+                        <!-- Questions will be loaded here -->
+                    </div>
+                    <button class="btn btn-primary btn-block" id="addQuestionBtn">
+                        <i class="fas fa-plus"></i> Add Question
+                    </button>
+                </div>
+
+                <div class="section">
+                    <h4><i class="fas fa-cogs"></i> Session Controls</h4>
+                    <div class="controls">
+                        <button class="btn btn-outline btn-block" id="shareSessionBtn">
+                            <i class="fas fa-share"></i> Share Session
+                        </button>
+                        <button class="btn btn-secondary btn-block" id="exportDataBtn">
+                            <i class="fas fa-download"></i> Export Data
+                        </button>
+                        <button class="btn btn-danger btn-block" id="endSessionBtn">
+                            <i class="fas fa-stop"></i> End Session
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-dashboard">
+            <div class="dashboard-header">
+                <div class="header-left">
+                    <h1>Presenter Dashboard</h1>
+                    <div class="status-indicators">
+                        <span class="status-indicator online">
+                            <i class="fas fa-circle"></i> Live
+                        </span>
+                        <span id="connectionStatus" class="status-indicator">
+                            <i class="fas fa-wifi"></i> Connected
+                        </span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="btn btn-outline" id="fullscreenBtn">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="dashboard-content">
+                <!-- No Active Question State -->
+                <div id="noActiveQuestion" class="empty-state">
+                    <div class="empty-state-content">
+                        <i class="fas fa-poll fa-3x"></i>
+                        <h3>No Active Question</h3>
+                        <p>Select a question from the sidebar to activate it, or create a new question to get started.</p>
+                        <button class="btn btn-primary" id="createFirstQuestionBtn">
+                            <i class="fas fa-plus"></i> Create First Question
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Question Display -->
+                <div id="activeQuestionDisplay" class="question-display" style="display: none;">
+                    <div class="question-header">
+                        <div class="question-info">
+                            <h2 id="activeQuestionTitle">Question Title</h2>
+                            <span id="activeQuestionType" class="question-type-badge">multiple-choice</span>
+                        </div>
+                        <div class="question-controls">
+                            <span class="response-count">
+                                <i class="fas fa-reply"></i> <span id="responseCount">0</span> responses
+                            </span>
+                            <button class="btn btn-danger" id="deactivateQuestionBtn">
+                                <i class="fas fa-stop"></i> Stop
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="results-container">
+                        <div class="chart-container">
+                            <canvas id="resultsChart"></canvas>
+                        </div>
+                        <div class="results-sidebar">
+                            <div class="results-summary" id="resultsSummary">
+                                <!-- Results summary will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Question Modal -->
+    <div id="createQuestionModal" class="modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3><i class="fas fa-question-circle"></i> Create New Question</h3>
+                <button class="modal-close" id="closeCreateModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="createQuestionForm">
+                    <div class="form-group">
+                        <label for="questionTitle">Question Title *</label>
+                        <input type="text" id="questionTitle" class="form-control" required maxlength="500">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="questionType">Question Type *</label>
+                        <select id="questionType" class="form-control" required>
+                            <option value="">Select question type</option>
+                            <option value="multiple-choice">Multiple Choice Poll</option>
+                            <option value="quiz">Quiz Question</option>
+                            <option value="word-cloud">Word Cloud</option>
+                            <option value="ranking">Ranking</option>
+                            <option value="scale">Rating Scale</option>
+                            <option value="open-ended">Open-ended Text</option>
+                            <option value="qa">Q&A Session</option>
+                        </select>
+                    </div>
+
+                    <!-- Options for multiple choice, quiz, ranking -->
+                    <div id="optionsSection" class="form-section" style="display: none;">
+                        <h4>Answer Options</h4>
+                        <div id="optionsList">
+                            <!-- Options will be added dynamically -->
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" id="addOptionBtn">
+                            <i class="fas fa-plus"></i> Add Option
+                        </button>
+                    </div>
+
+                    <!-- Settings section -->
+                    <div id="settingsSection" class="form-section">
+                        <h4>Settings</h4>
+                        <div class="settings-grid">
+                            <!-- Settings will be populated based on question type -->
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="cancelCreateQuestionBtn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="createQuestionBtn">
+                    <i class="fas fa-plus"></i> Create Question
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-share"></i> Share Session</h3>
+                <button class="modal-close" id="closeShareModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="share-options">
+                    <div class="share-item">
+                        <label>Join Code:</label>
+                        <div class="share-value">
+                            <span id="shareJoinCode" class="join-code-large">------</span>
+                            <button class="btn-copy" id="copyJoinCodeShareBtn">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="share-item">
+                        <label>Join URL:</label>
+                        <div class="share-value url-share">
+                            <span id="shareJoinUrl">Loading...</span>
+                            <button class="btn-copy" id="copyJoinUrlShareBtn">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="share-item">
+                        <label>QR Code:</label>
+                        <div class="qr-display">
+                            <img id="shareQRCode" alt="QR Code" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/common.js"></script>
+    <script src="/js/presenter.js"></script>
+
+    <style>
+        .presenter-layout {
+            display: flex;
+            height: 100vh;
+            background: var(--gray-100);
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--gray-200);
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .sidebar-header h2 {
+            margin: 0 0 15px 0;
+            font-size: 1.5rem;
+        }
+
+        .session-info h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .session-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .join-code {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h4 {
+            color: var(--gray-700);
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .questions-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .question-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--border-radius);
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .question-item:hover {
+            background: var(--gray-100);
+        }
+
+        .question-item.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-dark);
+        }
+
+        .question-info {
+            flex: 1;
+        }
+
+        .question-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .question-meta {
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .question-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-icon {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius);
+        }
+
+        .main-dashboard {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid var(--gray-200);
+            box-shadow: var(--shadow);
+        }
+
+        .dashboard-header h1 {
+            margin: 0;
+            color: var(--gray-800);
+        }
+
+        .status-indicators {
+            display: flex;
+            gap: 15px;
+            margin-top: 5px;
+        }
+
+        .status-indicator {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-indicator.online {
+            color: var(--success-color);
+        }
+
+        .dashboard-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .empty-state-content {
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .empty-state-content i {
+            color: var(--gray-400);
+            margin-bottom: 20px;
+        }
+
+        .empty-state-content h3 {
+            color: var(--gray-600);
+            margin-bottom: 15px;
+        }
+
+        .empty-state-content p {
+            color: var(--gray-500);
+            margin-bottom: 25px;
+        }
+
+        .question-display {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+        }
+
+        .question-type-badge {
+            background: var(--secondary-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 15px;
+        }
+
+        .question-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .response-count {
+            color: var(--gray-600);
+            font-weight: 600;
+        }
+
+        .results-container {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+            min-height: 0;
+        }
+
+        .chart-container {
+            flex: 2;
+            background: white;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            position: relative;
+        }
+
+        .results-sidebar {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .results-summary {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .modal-large {
+            max-width: 800px;
+        }
+
+        .form-section {
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        .form-section h4 {
+            margin-bottom: 15px;
+            color: var(--gray-700);
+        }
+
+        .option-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .option-item input {
+            flex: 1;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .setting-item label {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        /* Share modal styles */
+        .share-options {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .share-item label {
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .share-value {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--gray-100);
+            padding: 12px;
+            border-radius: var(--border-radius);
+        }
+
+        .share-value span {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .join-code-large {
+            font-family: 'Courier New', monospace;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-align: center;
+            letter-spacing: 4px;
+        }
+
+        .url-share span {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .qr-display {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .qr-display img {
+            max-width: 200px;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--border-radius);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .presenter-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                order: 2;
+            }
+
+            .main-dashboard {
+                order: 1;
+                height: 60vh;
+            }
+
+            .results-container {
+                flex-direction: column;
+            }
+
+            .results-sidebar {
+                min-width: auto;
+            }
+        }
+    </style>
+</body>
+</html>
